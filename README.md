@@ -10,6 +10,22 @@
 
 ---
 
+## 一键让 AI Agent 自动部署
+
+如果你正在使用 Claude Code、Codex、Cursor、Antigravity 等具备终端能力的 AI Agent，可直接把下面这段提示词发给它，让它自动完成下载、环境探测、开机自启安装与验收：
+
+```text
+请帮我部署西电校园网自动认证工具 xdu-auto-net（仓库地址：https://github.com/skqfly/xdu-auto-net）。请严格按以下要求执行：
+
+1. 自动识别本机操作系统（Windows 或 Linux）及当前网络接入方式（有线是否已拿到 10.x DHCP、是否连接校园 Wi-Fi，还是需要宿舍 PPPoE 拨号），并结合我的设备类型向我推荐合适的工作模式（auto / portal / pppoe / hybrid）。
+2. 优先从该仓库的最新 GitHub Release 下载对应平台压缩包（Windows 下载 xdu-auto-net-windows-*.zip 解压到固定目录如 D:\Tools\xdu-auto-net；Linux 下载 xdu-auto-net-linux-*.tar.gz 解压部署到 /opt/xdu-auto-net）；若无法访问 Release，再克隆仓库使用对应子目录。
+3. 安全红线：绝不要让我在聊天框发送明文校园网密码！录入或修改学号与密码时，请引导我本人运行自带向导（Windows 右键以管理员身份运行 1-配置向导.bat；Linux 运行 sudo bash ./install.sh 或 sudo bash /opt/xdu-auto-net/setup-wizard.sh）在本地终端隐藏输入；不要修改或删除我现有的代理配置与其他无关网络配置。
+4. 完成安装后，协助注册开机无人值守自启任务（Windows 运行 2-一键安装恢复.bat；Linux 由 install.sh 自动注册 systemd + NetworkManager/networkd 钩子或 cron），并执行状态检查（4-查看状态与日志.bat / sudo bash /opt/xdu-auto-net/status.sh）验证网卡、Wi-Fi、PPPoE 与 Dry-Run 均正常。
+5. 完成后向我汇报：安装路径、工作模式、自启任务状态、识别到的网卡信息以及验证日志结论。
+```
+
+---
+
 ## 支持场景与工作模式
 
 | 模式 (`mode`) | 适用场景 | 行为说明 |

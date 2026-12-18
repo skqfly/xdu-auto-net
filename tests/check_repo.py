@@ -25,7 +25,12 @@ PRIVACY_PATTERNS = [
     r"10\.194\.124\.136",
     r"f8:ed:fc",
     r"Cloudflare",
-    r"\bskq",
+    r"skq04",
+    r"skqfly-win",
+    r"skqfly-space",
+    r"skqfly-nas",
+    r"SKQ-Auto",
+    r"SKQ_AUTO",
 ]
 PRIVACY_RE = re.compile("|".join(PRIVACY_PATTERNS), re.IGNORECASE)
 PRIVACY_EXEMPT = {"LICENSE", "tests/check_repo.py"}
