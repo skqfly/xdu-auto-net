@@ -1,0 +1,27 @@
+{
+  "mode": "auto",
+  "portal": {
+    "url": "https://w.xidian.edu.cn",
+    "defaultAcId": "1",
+    "fallbackAcIds": ["1", "8"],
+    "enableEthernet": true,
+    "enableWifi": true,
+    "ethernetInterface": "auto",
+    "wifiInterface": "auto",
+    "wifiSsids": ["stu-xdwlan", "tea-xdwlan", "xdwlan", "stu-wlan"],
+    "insecureTls": false
+  },
+  "pppoe": {
+    "enabled": true,
+    "entryName": "XDU-PPPoE",
+    "ethernetInterface": "auto",
+    "dhcpWaitSeconds": 3
+  },
+  "domain": "",
+  "maxRetries": 3,
+  "retryDelaySeconds": 5,
+  "postConnectDelaySeconds": 2,
+  "repeatIntervalMinutes": 5,
+  "bootDelaySeconds": 15,
+  "logRetentionDays": 60
+}

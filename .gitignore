@@ -1,0 +1,18 @@
+# Runtime configs and secrets (generated per machine)
+**/config.json
+**/secrets/
+**/logs/
+**/state/
+**/backup/
+
+# Python artifacts
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Release / build output
+dist/
+
+# OS junk
+.DS_Store
+Thumbs.db

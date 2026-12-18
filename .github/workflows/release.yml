@@ -1,0 +1,107 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run checks and unit tests
+        run: |
+          python -B tests/check_repo.py
+          python -B -m unittest discover -s tests -v
+      - name: Package release archives
+        shell: python
+        run: |
+          import os
+          import shutil
+          import tarfile
+          import zipfile
+          from pathlib import Path
+
+          tag = "${{ github.ref_name }}"
+          if "${{ github.event_name }}" == "workflow_dispatch":
+              tag = "${{ inputs.tag }}"
+
+          dist = Path("dist")
+          dist.mkdir(exist_ok=True)
+          stage = dist / "stage"
+          if stage.exists():
+              shutil.rmtree(stage)
+          stage.mkdir(parents=True)
+
+          # 1. Windows zip
+          win_base = f"xdu-auto-net-windows-{tag}"
+          win_stage = stage / win_base
+          shutil.copytree("windows", win_stage)
+          shutil.copyfile(win_stage / "config.example.json", win_stage / "config.json")
+          win_zip = dist / f"{win_base}.zip"
+          with zipfile.ZipFile(win_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+              for p in sorted(win_stage.rglob("*")):
+                  if p.is_file():
+                      arc = f"{win_base}/{p.relative_to(win_stage).as_posix()}"
+                      zf.write(p, arcname=arc)
+
+          # 2. Linux tar.gz + zip (with executable 0755 bits and root:root)
+          lin_base = f"xdu-auto-net-linux-{tag}"
+          lin_stage = stage / lin_base
+          shutil.copytree("linux", lin_stage)
+          shutil.copyfile(lin_stage / "config.example.json", lin_stage / "config.json")
+          shutil.copyfile("README.md", lin_stage / "README.md")
+
+          lin_tgz = dist / f"{lin_base}.tar.gz"
+          with tarfile.open(lin_tgz, "w:gz") as tf:
+              for d in [lin_stage] + sorted([x for x in lin_stage.rglob("*") if x.is_dir()]):
+                  rel = f"{lin_base}/{d.relative_to(lin_stage).as_posix()}".rstrip("/.")
+                  if d == lin_stage:
+                      rel = lin_base
+                  ti = tarfile.TarInfo(rel)
+                  ti.type = tarfile.DIRTYPE
+                  ti.mode = 0o755
+                  ti.uid = 0; ti.gid = 0; ti.uname = "root"; ti.gname = "root"
+                  tf.addfile(ti)
+              for p in sorted([x for x in lin_stage.rglob("*") if x.is_file()]):
+                  rel = f"{lin_base}/{p.relative_to(lin_stage).as_posix()}"
+                  ti = tf.gettarinfo(str(p), arcname=rel)
+                  ti.mode = 0o755 if p.suffix in (".sh", ".py") else 0o644
+                  ti.uid = 0; ti.gid = 0; ti.uname = "root"; ti.gname = "root"
+                  with p.open("rb") as fh:
+                      tf.addfile(ti, fh)
+
+          lin_zip = dist / f"{lin_base}.zip"
+          with zipfile.ZipFile(lin_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+              for p in sorted([x for x in lin_stage.rglob("*") if x.is_file()]):
+                  rel = f"{lin_base}/{p.relative_to(lin_stage).as_posix()}"
+                  zi = zipfile.ZipInfo(rel)
+                  zi.create_system = 3
+                  mode = 0o100755 if p.suffix in (".sh", ".py") else 0o100644
+                  zi.external_attr = mode << 16
+                  zf.writestr(zi, p.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+
+          shutil.rmtree(stage)
+          print("Built release artifacts:", [p.name for p in sorted(dist.iterdir())])
+      - name: Upload GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/xdu-auto-net-windows-*.zip
+            dist/xdu-auto-net-linux-*.tar.gz
+            dist/xdu-auto-net-linux-*.zip
+          generate_release_notes: true
